@@ -18,6 +18,28 @@ from pulse import fit
 VIEWS = ('mask', 'common', 'contrast', 'full', 'vector')
 
 
+BASIS = ('vector', 'rotate', 'shift', 'pool', 'full')
+HELMERT = np.array([[1., 1., 1.], [1., -1., 0.], [1., 1., -2.]]) / np.sqrt([[3.], [2.], [6.]])
+
+
+def basis_views(original):
+    """Factor coordinate choice and replacement of the equal-band common mode."""
+    vector, full = original['vector'], original['full']
+    q = vector[:, :3]
+    b = vector[:, 3:].reshape(-1, 3, 6)
+    g = full[:, 3:9]
+    rotate = HELMERT @ b
+    shift = b + (g[:, None, :] - b.mean(axis=1, keepdims=True))
+    pool = rotate.copy()
+    pool[:, 0] = np.sqrt(3.) * g
+    np.testing.assert_allclose(HELMERT.T @ rotate, b, atol=1e-12, rtol=1e-12)
+    np.testing.assert_allclose(HELMERT.T @ pool, shift, atol=1e-12, rtol=1e-12)
+    ans = dict(vector=vector, full=full)
+    for name, values in [('rotate', rotate), ('shift', shift), ('pool', pool)]:
+        ans[name] = np.column_stack((q, values.reshape(len(q), 18)))
+    return ans
+
+
 def summarize(x):
     valid = np.isfinite(x)
     assert np.array_equal(valid.any(axis=2), valid.all(axis=2))
@@ -52,7 +74,7 @@ def decompose(values, lat, global_stats):
                 vector=np.column_stack((coverage, *band)))
 
 
-def blocks(qc, cache, stop):
+def blocks(qc, cache, stop, basis=False):
     with np.load(qc, allow_pickle=False) as z:
         lat, lon, stamp, field, dst = (z[key] for key in ('mlat', 'lon', 'time', 'B', 'dst'))
     assert np.isfinite(lat).all() and np.isfinite(lon).all()
@@ -72,35 +94,39 @@ def blocks(qc, cache, stop):
         for family, v in [('real', values), ('perm', permute(values, year))]:
             prior = statistics(v, lat, lon, a['time'], k)
             np.testing.assert_allclose(summarize(v)[1], global_stats, rtol=1e-12, atol=1e-12)
-            for key, raw in decompose(v, lat, global_stats).items():
+            raw_views = decompose(v, lat, global_stats)
+            if basis:
+                raw_views = basis_views(raw_views)
+            for key, raw in raw_views.items():
                 block = scales(raw, k)
                 if key in ('mask', 'vector'):
                     np.testing.assert_array_equal(block.astype('float32'), prior[key].astype('float32'))
                 x = np.column_stack((f['x'][f['ok'], :25], block.reshape(len(k), -1)))
                 assert np.isfinite(x).all()
                 views[family+'_'+key] = x.astype('float32')
-        for view in ('common', 'mask'):
+        for view in (() if basis else ('common', 'mask')):
             np.testing.assert_array_equal(views['real_'+view], views['perm_'+view])
         yield dict(year=year, issue=k+1, events=f['events'], y=f['y'][f['ok']],
                    gate=f['gate'][f['ok']], views=views)
 
 
-def train(qc, cache, previous, out, start, stop):
+def train(qc, cache, previous, out, start, stop, basis=False):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
-    for test in blocks(qc, cache, stop):
+    reuse = ('vector', 'full') if basis else ('mask', 'vector')
+    for test in blocks(qc, cache, stop, basis):
         year = test['year']
         if year >= start:
             val = data[-1]
-            for view in VIEWS:
+            for view in (BASIS if basis else VIEWS):
                 file = out / f'fold_{year}_{view}.npz'
                 if file.exists():
                     with np.load(file, allow_pickle=False) as z:
                         preds = {name:z[name] for name in ('real', 'perm')}
                 else:
-                    if view in ('mask', 'vector'):
+                    if view in reuse:
                         with np.load(previous / file.name, allow_pickle=False) as old:
                             preds = {name:old[name] for name in ('real', 'perm')}
                     else:
@@ -132,4 +158,5 @@ if __name__ == '__main__':
     qc, cache, previous, out = map(Path, sys.argv[1:5])
     start, stop = map(int, sys.argv[5:7])
     assert (start, stop) in ((2015, 2021), (2022, 2024))
-    train(qc, cache, previous, out, start, stop)
+    assert sys.argv[7:] in ([], ['--basis'])
+    train(qc, cache, previous, out, start, stop, basis='--basis' in sys.argv[7:])
