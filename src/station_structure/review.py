@@ -112,8 +112,8 @@ def common_interactions(summary, draws, cells=('full', 'common', 'contrast', 'ma
 
 def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False,
            vector=False, common=False, basis=False, repeat=False, split=False, snapshots=False,
-           low_rank=False, excursion=False):
-    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank, excursion)) <= 1
+           low_rank=False, excursion=False, agreement=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank, excursion, agreement)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -178,6 +178,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('real', 'perm')
         primary_name = 'real_peak'
         comparisons = ('J', 'real_net', 'real_mask', 'perm_peak', 'real_unsigned', 'real_reverse')
+    if agreement:
+        views = ('mask', 'net', 'direction', 'extent', 'joint')
+        families = ('real', 'perm')
+        primary_name = 'real_joint'
+        comparisons = ('J', 'real_net', 'real_mask', 'perm_joint', 'real_direction', 'real_extent')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -243,6 +248,9 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
     if temporal:
         interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
+    if agreement:
+        interactions(summary, draws, ('real', 'perm'), ('net', 'direction', 'extent'), target='joint').to_csv(
+            out / 'interactions.csv', index=False, lineterminator='\n')
     if excursion:
         interactions(summary, draws, ('real', 'perm'), ('net', 'reverse'), target='peak').to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
@@ -271,4 +279,4 @@ if __name__ == '__main__':
            common='--common' in sys.argv[5:], basis='--basis' in sys.argv[5:],
            repeat='--repeat' in sys.argv[5:], split='--split' in sys.argv[5:],
            snapshots='--snapshots' in sys.argv[5:], low_rank='--low-rank' in sys.argv[5:],
-           excursion='--excursion' in sys.argv[5:])
+           excursion='--excursion' in sys.argv[5:], agreement='--agreement' in sys.argv[5:])

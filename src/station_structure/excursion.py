@@ -9,6 +9,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+import consistency
 from common_field import HELMERT
 from experiment import choose, metrics
 from geo_inputs import frame
@@ -66,7 +67,7 @@ def pool(values, valid, bands):
     return out
 
 
-def features(delta, lat, k, year, chunk=512):
+def features(delta, lat, k, year, chunk=512, agreement=False):
     assert k.min() >= 6 and k.max() < len(delta) and np.all(np.diff(k) > 0)
     bands = np.digitize(abs(lat), [40, 60])
     rng = np.random.default_rng(42+year)
@@ -75,14 +76,16 @@ def features(delta, lat, k, year, chunk=512):
         paths = delta[times[:, None]-np.arange(5, -1, -1)].swapaxes(1, 2)
         valid = np.isfinite(paths).all(axis=(2, 3))
         paths[~valid] = np.nan
-        v = channels(paths)
-        real = pool(v, valid, bands)
-        perm = pool(rearrange(v, valid, rng), valid, bands)
+        v = consistency.summarize(paths) if agreement else channels(paths)
+        aggregate = consistency.pool if agreement else pool
+        real = aggregate(v, valid, bands)
+        perm = aggregate(rearrange(v, valid, rng), valid, bands)
         np.testing.assert_array_equal(real[:, :, :, :3], perm[:, :, :, :3])
         yield real, perm
 
 
-def blocks(qc, cache, stop):
+def blocks(qc, cache, stop, agreement=False):
+    views_order = consistency.VIEWS if agreement else VIEWS
     with np.load(qc, allow_pickle=False) as z:
         lat, lon, stamp, field, dst = (z[key] for key in ('mlat', 'lon', 'time', 'B', 'dst'))
     assert np.isfinite(lat).all() and np.isfinite(lon).all()
@@ -96,11 +99,11 @@ def blocks(qc, cache, stop):
         k = f['k'][f['ok']]
         assert np.all(f['d']==1) and np.all(f['w']==0) and np.all(f['s']==0)
         np.testing.assert_array_equal(f['history'][:, 0], a['dst'][f['k']-1])
-        chunks = features(increments(field[sel]), lat, k, year)
+        chunks = features(increments(field[sel]), lat, k, year, agreement=agreement)
         views = {}
         for tag, parts in zip(('real', 'perm'), zip(*chunks), strict=True):
             station = np.concatenate(parts)
-            for i, key in enumerate(VIEWS):
+            for i, key in enumerate(views_order):
                 x = np.column_stack((f['x'][f['ok'], :25], station[:, i].reshape(len(k), 63)))
                 assert np.isfinite(x).all()
                 views[tag+'_'+key] = x.astype('float32')
@@ -109,20 +112,25 @@ def blocks(qc, cache, stop):
                    gate=f['gate'][f['ok']], views=views)
 
 
-def train(qc, cache, out, start, stop):
+def train(qc, cache, out, start, stop, previous=None):
+    views_order = consistency.VIEWS if previous is not None else VIEWS
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
-    for test in blocks(qc, cache, stop):
+    for test in blocks(qc, cache, stop, agreement=previous is not None):
         year = test['year']
         if year >= start:
             val = data[-1]
-            for view in VIEWS:
+            for view in views_order:
                 file = out / f'fold_{year}_{view}.npz'
                 if not file.exists():
-                    real = logistic(*fold_arrays(data[:-1], val, test, 'real_'+view))
-                    perm = real if view == 'mask' else logistic(
-                        *fold_arrays(data[:-1], val, test, 'perm_'+view))
-                    pred = dict(real=real, perm=perm)
+                    if previous is not None and view in ('mask', 'net'):
+                        with np.load(previous / file.name, allow_pickle=False) as old:
+                            pred = {key: old[key] for key in ('real', 'perm')}
+                    else:
+                        real = logistic(*fold_arrays(data[:-1], val, test, 'real_'+view))
+                        perm = real if view == 'mask' else logistic(
+                            *fold_arrays(data[:-1], val, test, 'perm_'+view))
+                        pred = dict(real=real, perm=perm)
                     tmp = file.with_suffix('.tmp.npz')
                     np.savez(tmp, **pred)
                     tmp.replace(file)
@@ -150,4 +158,5 @@ if __name__ == '__main__':
     qc, cache, out = map(Path, sys.argv[1:4])
     start, stop = map(int, sys.argv[4:6])
     assert (start, stop) in ((2015, 2021), (2022, 2024))
-    train(qc, cache, out, start, stop)
+    assert len(sys.argv) == 6 or (len(sys.argv) == 8 and sys.argv[6] == '--agreement')
+    train(qc, cache, out, start, stop, previous=Path(sys.argv[7]) if len(sys.argv) == 8 else None)
