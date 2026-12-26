@@ -286,3 +286,16 @@ python -B hazards.py "$QC" "$SOURCE" "$OUT22" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT22" --hazards
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py test_smoothing.py test_hazards.py
 ```
+
+## 第二十三批 · 按预测时段分配台站信息
+
+[预登记](STAGES_DESIGN.md) · [结果](STAGES_RESULTS.md) · [模型与训练](stages.py)
+
+沿用首批环境及缓存，OUT22 为第二十二批完整的折预测及年度表。OUT23 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B stages.py "$SOURCE" "$OUT22" "$OUT23" 2015 2021
+python -B stages.py "$SOURCE" "$OUT22" "$OUT23" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT23" --stages
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py test_smoothing.py test_hazards.py test_stages.py
+```
