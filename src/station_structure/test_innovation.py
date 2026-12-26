@@ -41,3 +41,24 @@ def test_adjacent_horizontal_magnitudes_and_clock():
     assert np.isnan(d[[0, 2, 3]]).all() and d[1, 0] == np.arcsinh(1.)
     np.testing.assert_allclose(scales(np.arange(8)[:, None], np.array([6])).ravel(),
                                [6., 4.5, 2.])
+
+
+def test_innovation_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'innovation'
+    p = pd.read_csv(root/'paired.csv')
+    pd.testing.assert_frame_equal(p[p.model == 'real_base'].reset_index(drop=True),
+                                  p[p.model == 'perm_base'].assign(model='real_base').reset_index(drop=True))
+    pd.testing.assert_frame_equal(p[p.model == 'real_mask'].reset_index(drop=True),
+                                  p[p.model == 'perm_mask'].assign(model='real_mask').reset_index(drop=True))
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('real', 'perm'), ('base', 'mask', 'raw', 'state'), target='innovation')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.real_innovation-w['real_'+row.reference])-(w.perm_innovation-w['perm_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

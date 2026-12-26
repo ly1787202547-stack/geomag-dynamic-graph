@@ -247,3 +247,16 @@ python -B exposure.py "$QC" "$SOURCE" "$OUT19" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT19" --exposure
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py
 ```
+
+## 第二十批 · 三带递推状态与台站创新量
+
+[预登记](INNOVATION_DESIGN.md) · [结果](INNOVATION_RESULTS.md) · [模型与训练](innovation.py)
+
+沿用首批环境及缓存，OUT13 为第十三批的同折预测目录。OUT20 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B innovation.py "$QC" "$SOURCE" "$OUT20" 2015 2021 "$OUT13"
+python -B innovation.py "$QC" "$SOURCE" "$OUT20" 2022 2024 "$OUT13"
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT20" --innovation
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py
+```
