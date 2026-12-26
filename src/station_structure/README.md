@@ -312,3 +312,18 @@ python -B conditional.py "$QC" "$SOURCE" "$OUT24" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT24" --conditional
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py test_smoothing.py test_hazards.py test_stages.py test_conditional.py
 ```
+
+## 第二十五批 · 同场提前排序
+
+[预登记](RANKING_DESIGN.md) · [结果](RANKING_RESULTS.md) · [模型与训练](ranking.py)
+
+沿用首批环境及缓存，OUT24 为第二十四批完整的折预测目录。OUT25 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B ranking.py "$QC" "$SOURCE" "$OUT25" 2015 2021 "$OUT24"
+python -B ranking.py "$QC" "$SOURCE" "$OUT25" 2022 2024 "$OUT24"
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT25" --ranking
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py test_smoothing.py test_hazards.py test_stages.py test_conditional.py test_ranking.py
+```
+
+按先后顺序纵向合并 OUT25 的 pairs_2015.csv 与 pairs_2022.csv，保留一行表头，得到 pairs.csv。

@@ -55,3 +55,30 @@ def test_future_targets_do_not_change_scores(tmp_path):
     b = ranking.fit([history], val, test, 'state', previous=tmp_path)
     np.testing.assert_array_equal(a['rank'], b['rank'])
     np.testing.assert_array_equal(a['window'], p)
+
+
+def test_ranking_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'ranking'
+    p = pd.read_csv(root/'paired.csv')
+    old = pd.read_csv(root.parent/'conditional'/'annual.csv')
+    annual = pd.read_csv(root/'annual.csv')
+    def baseline(frame):
+        return frame[frame.model.str.startswith('window_')].reset_index(drop=True)
+    pd.testing.assert_frame_equal(baseline(annual), baseline(old), check_exact=True)
+    pairs = pd.read_csv(root/'pairs.csv')
+    assert len(pairs) == 100 and not pairs.duplicated(['year', 'model']).any()
+    assert (pairs.higher + pairs.tied <= pairs.pairs).all()
+    assert (pairs.events <= pairs.pairs).all() and (pairs.pairs <= 2*pairs.events).all()
+    assert pairs.groupby('year').pairs.nunique().max() == 1
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('rank', 'window'), ('base', 'mask', 'raw', 'perm'), target='state')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.rank_state-w['rank_'+row.reference])-(w.window_state-w['window_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())
