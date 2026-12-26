@@ -49,3 +49,20 @@ def test_held_out_truth_does_not_filter_predictions():
     for key, x in scores.items():
         assert x.shape == (100,) and np.all((0 <= x) & (x <= 1))
         np.testing.assert_array_equal(x, other[key])
+
+
+def test_conditional_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'conditional'
+    p = pd.read_csv(root/'paired.csv')
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('product', 'window'), ('base', 'mask', 'raw', 'perm'), target='state')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.product_state-w['product_'+row.reference])-(w.window_state-w['window_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

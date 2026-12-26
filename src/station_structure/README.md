@@ -299,3 +299,16 @@ python -B stages.py "$SOURCE" "$OUT22" "$OUT23" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT23" --stages
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py test_smoothing.py test_hazards.py test_stages.py
 ```
+
+## 第二十四批 · 越线窗口与整小时提前的条件分解
+
+[预登记](CONDITIONAL_DESIGN.md) · [结果](CONDITIONAL_RESULTS.md) · [模型与训练](conditional.py)
+
+沿用首批环境及缓存。OUT24 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B conditional.py "$QC" "$SOURCE" "$OUT24" 2015 2021
+python -B conditional.py "$QC" "$SOURCE" "$OUT24" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT24" --conditional
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py test_exposure.py test_innovation.py test_smoothing.py test_hazards.py test_stages.py test_conditional.py
+```

@@ -102,7 +102,8 @@ def test_seeded_network():
                                               ("innovation", "real_innovation"),
                                               ("smoothing", "real_fixed"),
                                               ("hazards", "split_state"),
-                                              ("stages", "cover_state")])
+                                              ("stages", "cover_state"),
+                                              ("conditional", "product_state")])
 def test_archive(folder, primary):
     tables = Path(__file__).parent / 'tables' / folder
     a = pd.read_csv(tables / 'annual.csv')
