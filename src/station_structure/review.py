@@ -113,8 +113,8 @@ def common_interactions(summary, draws, cells=('full', 'common', 'contrast', 'ma
 def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False,
            vector=False, common=False, basis=False, repeat=False, split=False, snapshots=False,
            low_rank=False, excursion=False, agreement=False, coupling=False, polarity=False, compression=False, exposure=False, innovation=False,
-           smoothing=False, hazards=False):
-    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank, excursion, agreement, coupling, polarity, compression, exposure, innovation, smoothing, hazards)) <= 1
+           smoothing=False, hazards=False, stages=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank, excursion, agreement, coupling, polarity, compression, exposure, innovation, smoothing, hazards, stages)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -219,6 +219,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('split', 'pool')
         primary_name = 'split_state'
         comparisons = ('J', 'pool_state', 'split_base', 'split_mask', 'split_raw', 'split_perm')
+    if stages:
+        views = ('base', 'mask', 'raw', 'perm', 'state')
+        families = ('cover', 'signal')
+        primary_name = 'cover_state'
+        comparisons = ('J', 'signal_state', 'cover_base', 'cover_mask', 'cover_raw', 'cover_perm')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -284,6 +289,9 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
     if temporal:
         interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
+    if stages:
+        interactions(summary, draws, ('cover', 'signal'), ('base', 'mask', 'raw', 'perm'),
+                     target='state').to_csv(out / 'interactions.csv', index=False, lineterminator='\n')
     if hazards:
         interactions(summary, draws, ('split', 'pool'), ('base', 'mask', 'raw', 'perm'),
                      target='state').to_csv(out / 'interactions.csv', index=False, lineterminator='\n')
@@ -340,4 +348,5 @@ if __name__ == '__main__':
            coupling='--coupling' in sys.argv[5:], polarity='--polarity' in sys.argv[5:],
            compression='--compression' in sys.argv[5:], exposure='--exposure' in sys.argv[5:],
            innovation='--innovation' in sys.argv[5:], smoothing='--smoothing' in sys.argv[5:],
-           hazards='--hazards' in sys.argv[5:])
+           hazards='--hazards' in sys.argv[5:],
+           stages='--stages' in sys.argv[5:])
