@@ -43,7 +43,7 @@ def signals(delta, lat):
         raw=np.nan_to_num(y), state=state, innovation=error)
 
 
-def pack(a, delta, lat, year):
+def pack(a, delta, lat, year, order=VIEWS, transform=None):
     f = frame(a, 'dst1')
     k = f['k'][f['ok']]
     assert np.all(f['d'] == 1) and np.all(f['s'] == 0) and np.all(f['w'] == 0)
@@ -52,7 +52,9 @@ def pack(a, delta, lat, year):
     views = {}
     for family, values in [('real', delta), ('perm', scramble(delta, 42+year))]:
         mask, channels = signals(values, lat)
-        for view in VIEWS:
+        if transform is not None:
+            channels = transform(mask, channels)
+        for view in order:
             x = np.zeros((len(values), 21))
             if view != 'base':
                 x[:, :6] = mask
@@ -62,12 +64,18 @@ def pack(a, delta, lat, year):
             inputs = np.column_stack((base, multi)).astype('float32')
             assert np.isfinite(inputs).all()
             views[family+'_'+view] = inputs
-    np.testing.assert_array_equal(views['real_mask'], views['perm_mask'])
+    if 'mask' in order:
+        np.testing.assert_array_equal(views['real_mask'], views['perm_mask'])
+    else:
+        for key in order:
+            real = views['real_'+key][:, 25:].reshape(-1, 21)
+            perm = views['perm_'+key][:, 25:].reshape(-1, 21)
+            np.testing.assert_array_equal(real[:, :6], perm[:, :6])
     return dict(year=year, issue=k+1, events=f['events'], y=f['y'][f['ok']],
                 gate=f['gate'][f['ok']], views=views)
 
 
-def series(qc, cache, stop):
+def series(qc, cache, stop, order=VIEWS, transform=None):
     with np.load(qc, allow_pickle=False) as z:
         lat, stamp, field, dst = (z[key] for key in ('mlat', 'time', 'B', 'dst'))
     assert np.isfinite(lat).all()
@@ -77,7 +85,7 @@ def series(qc, cache, stop):
         np.testing.assert_array_equal(stamp[sel], a['time'])
         np.testing.assert_array_equal(dst[sel], a['dst'])
         assert np.all(np.diff(a['time']) == np.timedelta64(1, 'h'))
-        yield pack(a, station_delta(field[sel]), lat, year)
+        yield pack(a, station_delta(field[sel]), lat, year, order, transform)
 
 
 if __name__ == '__main__':
