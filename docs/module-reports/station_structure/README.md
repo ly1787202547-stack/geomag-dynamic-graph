@@ -87,3 +87,11 @@
 ## 第十一批预登记核验
 
 [分路激活设计](../../../src/station_structure/SPLIT_DESIGN.md)冻结前运行 test_split.py、test_seed.py、test_basis.py、test_common.py 和 test_pulse.py，共 18 项通过。新增测试检查相同的初始参数和训练随机流、两路投影与梯度、第二路为零时退化为原激活、同折预测复用及标签隔离。
+
+## 第十一批结果核验
+
+[预登记 693eacb](../../../src/station_structure/SPLIT_DESIGN.md) · [结果](../../../src/station_structure/SPLIT_RESULTS.md)
+
+- 每年新训 6 组，每组三个种子。逐折核对 4 组 joint 预测与第十批对应 rotate 预测一致，检查验证门槛及 200 行双规则年度统计。
+- 独立计算全部配对差与 12 行交互区间，核对按年度重抽和去任一年范围。按首次越线时刻核对两套种子下同场提前的新增与丢失。
+- 14 个模块合计 184 项测试通过。仅提交汇总、事件差异、说明与源码。未通过逐年验收标准，保留 J。

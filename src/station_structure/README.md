@@ -130,3 +130,16 @@ python -B common_field.py "$QC" "$SOURCE" "$OUT9" "$OUT10" 2022 2024 --repeat
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT10" --repeat
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py
 ```
+
+## 第十一批 · 分开激活共同量与磁纬带对比
+
+[预登记](SPLIT_DESIGN.md) · [结果](SPLIT_RESULTS.md) · [模型](split_station.py) · [训练](common_field.py)
+
+沿用第十批环境及缓存，OUT10 需包含第十批同折预测。OUT11 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B common_field.py "$QC" "$SOURCE" "$OUT10" "$OUT11" 2015 2021 --split
+python -B common_field.py "$QC" "$SOURCE" "$OUT10" "$OUT11" 2022 2024 --split
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT11" --split
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py
+```

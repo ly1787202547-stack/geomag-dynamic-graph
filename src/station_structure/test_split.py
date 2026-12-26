@@ -83,3 +83,26 @@ def test_same_random_stream():
         rows[1]['y'] *= 0
         rows[2]['y'] *= 0
         np.testing.assert_array_equal(y, fit(*args, factory=factory))
+
+
+def test_split_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import common_interactions
+    root = Path(__file__).parent / 'tables'
+    p = pd.read_csv(root/'split'/'paired.csv')
+    old = pd.read_csv(root/'seed'/'paired.csv')
+    for key in ('new_real_joint', 'old_real_joint', 'new_perm_joint', 'old_perm_joint'):
+        source = key.replace('_joint', '_rotate')
+        orig = old[old.model == source].reset_index(drop=True)
+        copy = p[p.model == key].assign(model=source).reset_index(drop=True)
+        pd.testing.assert_frame_equal(orig, copy)
+    g = pd.read_csv(root/'split'/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    pd.testing.assert_frame_equal(g, common_interactions(p, draws, VIEWS[:4], ('old', 'new')))
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        k = row.family+'_'
+        delta = (w[k+'real_split']-w[k+'real_joint'])-(w[k+'perm_split']-w[k+'perm_joint'])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

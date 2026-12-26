@@ -91,7 +91,8 @@ def test_seeded_network():
                                               ("delayed", "aux_space"), ("pulse", "pulse_space"),
                                               ("temporal", "time_space"), ("offset", "offset_space"),
                                               ("vector", "real_vector"), ("common", "real_full"),
-                                              ("basis", "real_rotate"), ("seed", "new_real_rotate")])
+                                              ("basis", "real_rotate"), ("seed", "new_real_rotate"),
+                                              ("split", "new_real_split")])
 def test_archive(folder, primary):
     tables = Path(__file__).parent / 'tables' / folder
     a = pd.read_csv(tables / 'annual.csv')
