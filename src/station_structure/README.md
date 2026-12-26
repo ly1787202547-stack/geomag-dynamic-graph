@@ -65,3 +65,16 @@ python -B temporal.py "$QC" "$SOURCE" "$OUT5" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT5" --temporal
 python -B -m pytest -q test_structure.py test_temporal.py
 ```
+
+## 第六批 · 独立校正冻结的基础预测
+
+[预登记](OFFSET_DESIGN.md) · [结果](OFFSET_RESULTS.md) · [实现](offset.py)
+
+沿用第一批环境及缓存，OUT1 需包含首批逐折私有预测，OUT6 为新的仓库外目录。首次开发运行补做只用 2012 年训练的基础模型，并保留 2013 年的折外分数。先核对开发期验证门槛、折外时钟和复用组，再运行后期。
+
+```sh
+python -B offset.py "$QC" "$SOURCE" "$OUT1" "$OUT6" 2015 2021
+python -B offset.py "$QC" "$SOURCE" "$OUT1" "$OUT6" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT6" --offset
+python -B -m pytest -q test_structure.py test_offset.py
+```
