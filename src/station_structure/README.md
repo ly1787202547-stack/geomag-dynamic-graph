@@ -117,3 +117,16 @@ python -B common_field.py "$QC" "$SOURCE" "$OUT8" "$OUT9" 2022 2024 --basis
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT9" --basis
 python -B -m pytest -q test_structure.py test_common.py test_basis.py
 ```
+
+## 第十批 · 换基效果的种子复核
+
+[预登记](SEED_DESIGN.md) · [结果](SEED_RESULTS.md) · [实现](common_field.py)
+
+沿用第九批环境及缓存，OUT9 需包含第九批同折预测。OUT10 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B common_field.py "$QC" "$SOURCE" "$OUT9" "$OUT10" 2015 2021 --repeat
+python -B common_field.py "$QC" "$SOURCE" "$OUT9" "$OUT10" 2022 2024 --repeat
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT10" --repeat
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py
+```

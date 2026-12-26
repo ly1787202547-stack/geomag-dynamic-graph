@@ -68,3 +68,23 @@ def test_seed_contrast():
         expected = 2 if row.family == 'old' or row.metric == 'false' else 6
         assert row.total == row.low == row.high == expected
         assert row.min_leave == row.max_leave == 0
+
+
+def test_seed_archive():
+    from pathlib import Path
+    root = Path(__file__).parent / 'tables'
+    p = pd.read_csv(root/'seed'/'paired.csv')
+    old = pd.read_csv(root/'basis'/'paired.csv')
+    for key in REPEAT:
+        orig = old[old.model == key].reset_index(drop=True)
+        copy = p[p.model == 'old_'+key].assign(model=key).reset_index(drop=True)
+        pd.testing.assert_frame_equal(orig, copy)
+    g = pd.read_csv(root/'seed'/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    pd.testing.assert_frame_equal(g, common_interactions(p, draws, REPEAT[:4], ('old', 'new')))
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        k = row.family+'_'
+        delta = (w[k+'real_rotate']-w[k+'real_vector'])-(w[k+'perm_rotate']-w[k+'perm_vector'])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())
