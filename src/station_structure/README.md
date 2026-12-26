@@ -104,3 +104,16 @@ python -B common_field.py "$QC" "$SOURCE" "$OUT7" "$OUT8" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT8" --common
 python -B -m pytest -q test_structure.py test_common.py
 ```
+
+## 第九批 · 等权磁纬带与全网站池
+
+[预登记](BASIS_DESIGN.md) · [结果](BASIS_RESULTS.md) · [实现](common_field.py)
+
+沿用第八批环境及缓存，OUT8 需包含第八批同折预测。OUT9 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B common_field.py "$QC" "$SOURCE" "$OUT8" "$OUT9" 2015 2021 --basis
+python -B common_field.py "$QC" "$SOURCE" "$OUT8" "$OUT9" 2022 2024 --basis
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT9" --basis
+python -B -m pytest -q test_structure.py test_common.py test_basis.py
+```

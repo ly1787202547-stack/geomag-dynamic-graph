@@ -48,3 +48,20 @@ def test_time_commutation():
     pooled = basis_views({v: scales(src[v], k).reshape(-1, 21) for v in ('vector', 'full')})
     for key in out:
         np.testing.assert_allclose(scales(out[key], k).reshape(-1, 21), pooled[key], atol=1e-13)
+
+
+def test_annual_interactions():
+    from pathlib import Path
+    import pandas as pd
+    from review import common_interactions
+    folder = Path(__file__).parent / 'tables' / 'basis'
+    p = pd.read_csv(folder/'paired.csv')
+    g = pd.read_csv(folder/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    pd.testing.assert_frame_equal(g, common_interactions(p, draws, ('pool', 'shift', 'rotate', 'vector')))
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        k = row.family+'_'
+        delta = (w[k+'pool']-w[k+'shift'])-(w[k+'rotate']-w[k+'vector'])
+        assert row.total == delta.sum()
+        assert (row.min_leave,row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())
