@@ -112,8 +112,8 @@ def common_interactions(summary, draws, cells=('full', 'common', 'contrast', 'ma
 
 def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False,
            vector=False, common=False, basis=False, repeat=False, split=False, snapshots=False,
-           low_rank=False, excursion=False, agreement=False, coupling=False, polarity=False, compression=False, exposure=False):
-    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank, excursion, agreement, coupling, polarity, compression, exposure)) <= 1
+           low_rank=False, excursion=False, agreement=False, coupling=False, polarity=False, compression=False, exposure=False, innovation=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank, excursion, agreement, coupling, polarity, compression, exposure, innovation)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -203,6 +203,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('real', 'perm')
         primary_name = 'real_prior'
         comparisons = ('J', 'real_main', 'real_signed', 'perm_prior', 'real_recent', 'real_mean')
+    if innovation:
+        views = ('base', 'mask', 'raw', 'state', 'innovation')
+        families = ('real', 'perm')
+        primary_name = 'real_innovation'
+        comparisons = ('J', 'real_base', 'real_mask', 'perm_innovation', 'real_raw', 'real_state')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -268,6 +273,9 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
     if temporal:
         interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
+    if innovation:
+        interactions(summary, draws, ('real', 'perm'), ('base', 'mask', 'raw', 'state'),
+                     target='innovation').to_csv(out / 'interactions.csv', index=False, lineterminator='\n')
     if exposure:
         interactions(summary, draws, ('real', 'perm'), ('main', 'signed', 'recent', 'mean'),
                      target='prior').to_csv(out / 'interactions.csv', index=False, lineterminator='\n')
@@ -313,4 +321,5 @@ if __name__ == '__main__':
            snapshots='--snapshots' in sys.argv[5:], low_rank='--low-rank' in sys.argv[5:],
            excursion='--excursion' in sys.argv[5:], agreement='--agreement' in sys.argv[5:],
            coupling='--coupling' in sys.argv[5:], polarity='--polarity' in sys.argv[5:],
-           compression='--compression' in sys.argv[5:], exposure='--exposure' in sys.argv[5:])
+           compression='--compression' in sys.argv[5:], exposure='--exposure' in sys.argv[5:],
+           innovation='--innovation' in sys.argv[5:])
