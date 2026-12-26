@@ -14,6 +14,8 @@ from experiment import choose, metrics
 from geo_inputs import frame, scales
 from vector_field import components, permute, statistics
 from pulse import fit
+from dual import SEEDS
+from split_station import Split, Sham, VIEWS as SPLIT_VIEWS
 
 VIEWS = ('mask', 'common', 'contrast', 'full', 'vector')
 
@@ -122,16 +124,28 @@ def repeat_fold(previous, data, val, test, view):
     return dict(old=old, new=new)
 
 
-def train(qc, cache, previous, out, start, stop, basis=False, repeat=False):
-    assert not (repeat and basis)
-    families = ('old', 'new') if repeat else ('real', 'perm')
-    inputs = REPEAT if repeat else (BASIS if basis else VIEWS)
+def split_fold(previous, data, val, test, view):
+    assert view in SPLIT_VIEWS
+    family, kind = view.split('_')
+    key = family + '_rotate'
+    if kind == 'joint':
+        with np.load(previous / f"fold_{test['year']}_{key}.npz", allow_pickle=False) as fold:
+            return {name: fold[name] for name in ('old', 'new')}
+    factory = Split if kind == 'split' else Sham
+    return {name: fit(data, val, test, key, seeds=seeds, factory=factory)
+            for name, seeds in [('old', SEEDS), ('new', NEW_SEEDS)]}
+
+
+def train(qc, cache, previous, out, start, stop, basis=False, repeat=False, split=False):
+    assert sum((basis, repeat, split)) <= 1
+    families = ('old', 'new') if repeat or split else ('real', 'perm')
+    inputs = SPLIT_VIEWS if split else REPEAT if repeat else BASIS if basis else VIEWS
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
     reuse = ('vector', 'full') if basis else ('mask', 'vector')
-    for test in blocks(qc, cache, stop, basis or repeat):
+    for test in blocks(qc, cache, stop, basis or repeat or split):
         year = test['year']
         if year >= start:
             val = data[-1]
@@ -141,7 +155,9 @@ def train(qc, cache, previous, out, start, stop, basis=False, repeat=False):
                     with np.load(file, allow_pickle=False) as z:
                         preds = {name:z[name] for name in families}
                 else:
-                    if repeat:
+                    if split:
+                        preds = split_fold(previous, data[:-1], val, test, view)
+                    elif repeat:
                         preds = repeat_fold(previous, data[:-1], val, test, view)
                     elif view in reuse:
                         with np.load(previous / file.name, allow_pickle=False) as old:
@@ -175,6 +191,6 @@ if __name__ == '__main__':
     qc, cache, previous, out = map(Path, sys.argv[1:5])
     start, stop = map(int, sys.argv[5:7])
     assert (start, stop) in ((2015, 2021), (2022, 2024))
-    assert sys.argv[7:] in ([], ['--basis'], ['--repeat'])
+    assert sys.argv[7:] in ([], ['--basis'], ['--repeat'], ['--split'])
     train(qc, cache, previous, out, start, stop, basis='--basis' in sys.argv[7:],
-          repeat='--repeat' in sys.argv[7:])
+          repeat='--repeat' in sys.argv[7:], split='--split' in sys.argv[7:])

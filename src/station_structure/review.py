@@ -111,8 +111,8 @@ def common_interactions(summary, draws, cells=('full', 'common', 'contrast', 'ma
 
 
 def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False,
-           vector=False, common=False, basis=False, repeat=False):
-    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat)) <= 1
+           vector=False, common=False, basis=False, repeat=False, split=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -157,6 +157,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('old', 'new')
         primary_name = 'new_real_rotate'
         comparisons = ('J', 'old_real_rotate', 'new_real_vector', 'new_perm_rotate', 'new_real_full')
+    if split:
+        views = ('real_split', 'real_joint', 'perm_split', 'perm_joint', 'real_sham')
+        families = ('old', 'new')
+        primary_name = 'new_real_split'
+        comparisons = ('J', 'new_real_joint', 'new_perm_split', 'new_real_sham', 'old_real_split')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -222,7 +227,7 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
     if temporal:
         interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
-    if repeat:
+    if repeat or split:
         common_interactions(summary, draws, views[:4], families).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
     if basis:
@@ -242,4 +247,4 @@ if __name__ == '__main__':
            pulse='--pulse' in sys.argv[5:], temporal='--temporal' in sys.argv[5:],
            offset='--offset' in sys.argv[5:], vector='--vector' in sys.argv[5:],
            common='--common' in sys.argv[5:], basis='--basis' in sys.argv[5:],
-           repeat='--repeat' in sys.argv[5:])
+           repeat='--repeat' in sys.argv[5:], split='--split' in sys.argv[5:])
