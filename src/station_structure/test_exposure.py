@@ -52,3 +52,22 @@ def test_shared_and_missing():
         np.testing.assert_allclose(2*a+b, 3*c, atol=1e-7)
         np.testing.assert_allclose(new[tag+'signed'][1, 54:], old[tag+'coupled'][1, 47:])
     np.testing.assert_array_equal(new['real_prior'][:, 54:], new['perm_prior'][:, 54:][:, ::-1])
+
+
+def test_exposure_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'exposure'
+    p = pd.read_csv(root/'paired.csv')
+    pd.testing.assert_frame_equal(p[p.model == 'real_main'].reset_index(drop=True),
+                                  p[p.model == 'perm_main'].assign(model='real_main').reset_index(drop=True))
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('real', 'perm'), ('main', 'signed', 'recent', 'mean'), target='prior')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.real_prior-w['real_'+row.reference])-(w.perm_prior-w['perm_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

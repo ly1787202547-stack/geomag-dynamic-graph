@@ -183,3 +183,11 @@
 ## 第十九批训练前检查
 
 [南向驱动的早段与近期暴露](../../../src/station_structure/EXPOSURE_DESIGN.md)冻结前运行 test_exposure.py、test_compression.py、test_polarity.py、test_coupling.py、test_excursion.py、test_agreement.py、test_low_rank.py 和 test_vector.py，共 33 项通过。对 2012–2017 年全部可发报行核对时钟、事件、分段均值与交互，另用六点等权卷积核复算全窗暴露。六点不全的 23 行均保留。首次独立复核漏掉早段完整但近期缺值时的共同掩码，导致 2017 年两行不一致。按六点共同有效的定义修正复核计算后全部通过，特征代码未变。
+
+## 第十九批结果核验
+
+[预登记 6f6176f](../../../src/station_structure/EXPOSURE_DESIGN.md) · [结果](../../../src/station_structure/EXPOSURE_RESULTS.md)
+
+- 每年拟合 9 个逻辑回归，两种 main 共用预测。按发报时钟独立检查六点 Bz，开发期 311 行、后期 110 行不全，均保留。其中最近两点仍完整的分别为 64、32 行。
+- 核查验证门槛及 200 行双规则年度统计，独立计算全部配对差与 24 行交互区间，核对按年度重抽和去任一年范围。检验 main 参照下的交互差逐年等于两种 prior 的直接差。按首次越线时刻复算真实站位相对 main 和 recent 的同场提前得失。
+- 14 个模块合计 227 项测试通过。仅提交汇总、事件差异、说明与源码。未通过逐年验收标准，保留 J。
