@@ -93,8 +93,24 @@ def interactions(summary, draws, pair=('aux', 'gate'), refs=('base', 'mask', 'sh
     return pd.DataFrame(rows)
 
 
-def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False, vector=False):
-    assert sum((phase, aux, pulse, temporal, offset, vector)) <= 1
+
+def common_interactions(summary, draws):
+    rows = []
+    for rule in RULES:
+        for metric in ('early', 'hits', 'false'):
+            w = summary[summary.rule == rule].pivot(index='year', columns='model', values=metric)
+            for family in ('real', 'perm'):
+                key = family + '_'
+                d = (w[key+'full'] - w[key+'common'] - w[key+'contrast'] + w[key+'mask']).to_numpy()
+                lo, hi = np.percentile(d[draws].sum(1), [2.5, 97.5])
+                rows.append(dict(rule=rule, metric=metric, family=family, total=d.sum(),
+                                 low=lo, high=hi, min_leave=d.sum()-d.max(), max_leave=d.sum()-d.min()))
+    return pd.DataFrame(rows)
+
+
+def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False,
+           vector=False, common=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector, common)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -124,6 +140,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('real', 'perm')
         primary_name = 'real_vector'
         comparisons = ('J', 'real_mask', 'real_length', 'real_turn', 'real_down', 'perm_vector')
+    if common:
+        views = ('mask', 'common', 'contrast', 'full', 'vector')
+        families = ('real', 'perm')
+        primary_name = 'real_full'
+        comparisons = ('J', 'real_mask', 'real_common', 'real_contrast', 'real_vector', 'perm_full')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -189,6 +210,9 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
     if temporal:
         interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
+    if common:
+        common_interactions(summary, draws).to_csv(
+            out / 'interactions.csv', index=False, lineterminator='\n')
     for name, rows in [('annual', tab), ('changes', changes), ('false_changes', diffs),
                        ('paired', summary), ('uncertainty', uncertainty)]:
         pd.DataFrame(rows).to_csv(out / f'{name}.csv', index=False, lineterminator='\n')
@@ -198,4 +222,5 @@ if __name__ == '__main__':
     cache, source, work, out = map(Path, sys.argv[1:5])
     review((cache, source, work), out, phase='--phase' in sys.argv[5:], aux='--aux' in sys.argv[5:],
            pulse='--pulse' in sys.argv[5:], temporal='--temporal' in sys.argv[5:],
-           offset='--offset' in sys.argv[5:], vector='--vector' in sys.argv[5:])
+           offset='--offset' in sys.argv[5:], vector='--vector' in sys.argv[5:],
+           common='--common' in sys.argv[5:])

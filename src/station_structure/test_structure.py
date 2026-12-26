@@ -90,7 +90,7 @@ def test_seeded_network():
 @pytest.mark.parametrize("folder,primary", [("", "gate_space"), ("phase", "phase_residual"),
                                               ("delayed", "aux_space"), ("pulse", "pulse_space"),
                                               ("temporal", "time_space"), ("offset", "offset_space"),
-                                              ("vector", "real_vector")])
+                                              ("vector", "real_vector"), ("common", "real_full")])
 def test_archive(folder, primary):
     tables = Path(__file__).parent / 'tables' / folder
     a = pd.read_csv(tables / 'annual.csv')

@@ -91,3 +91,16 @@ python -B vector_field.py "$QC" "$SOURCE" "$OUT7" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT7" --vector
 python -B -m pytest -q test_structure.py test_vector.py
 ```
+
+## 第八批 · 全网与带间对比
+
+[预登记](COMMON_DESIGN.md) · [结果](COMMON_RESULTS.md) · [实现](common_field.py)
+
+沿用第七批环境及缓存，OUT7 需包含第七批同折预测。OUT8 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B common_field.py "$QC" "$SOURCE" "$OUT7" "$OUT8" 2015 2021
+python -B common_field.py "$QC" "$SOURCE" "$OUT7" "$OUT8" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT8" --common
+python -B -m pytest -q test_structure.py test_common.py
+```
