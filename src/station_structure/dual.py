@@ -30,19 +30,21 @@ class Dual(nn.Module):
         return self.joint(x)[0]
 
 
-def fit_gate(x, y, w, test, seed, factory=Dual):
+def fit_gate(x, y, w, test, seed, factory=Dual, capture=None):
     torch.manual_seed(seed)
     model = factory()
     opt = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.01)
     x, y, w, test = map(torch.from_numpy, (x, y, w, test))
     model.train()
-    for _ in range(8):
+    for epoch in range(1, 9):
         for ix in torch.randperm(len(x)).split(512):
             opt.zero_grad(set_to_none=True)
             loss = nn.functional.binary_cross_entropy_with_logits(
                 model(x[ix]), y[ix], weight=w[ix])
             loss.backward()
             opt.step()
+        if capture is not None:
+            capture(epoch, model)
     model.eval()
     with torch.no_grad():
         return torch.sigmoid(model(test)).numpy()

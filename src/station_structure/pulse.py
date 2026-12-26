@@ -73,7 +73,7 @@ def blocks(qc, cache, stop):
         yield f
 
 
-def fit(history, val, test, view, seeds=SEEDS, factory=None):
+def fold_arrays(history, val, test, view):
     assert history[-1]['year'] + 1 == val['year'] == test['year'] - 1
     x = np.concatenate([a['views'][view] for a in history])
     labels = np.concatenate([a['y'] for a in history])
@@ -84,6 +84,11 @@ def fit(history, val, test, view, seeds=SEEDS, factory=None):
     x = scale.transform(x).clip(-8, 8)
     both = np.vstack((val['views'][view], test['views'][view]))
     z = scale.transform(both).clip(-8, 8)
+    return x, y, w, z
+
+
+def fit(history, val, test, view, seeds=SEEDS, factory=None):
+    x, y, w, z = fold_arrays(history, val, test, view)
     options = {} if factory is None else dict(factory=factory)
     return np.mean([fit_gate(x, y, w, z, seed, **options) for seed in seeds], axis=0)
 
