@@ -208,3 +208,16 @@ python -B coupling.py "$QC" "$SOURCE" "$OUT16" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT16" --coupling
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py
 ```
+
+## 第十七批 · 南向增强与减弱分开检验
+
+[预登记](POLARITY_DESIGN.md) · [结果](POLARITY_RESULTS.md) · [模型与训练](polarity.py)
+
+沿用首批环境及缓存，OUT16 需包含第十六批同折预测。OUT17 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B polarity.py "$QC" "$SOURCE" "$OUT17" 2015 2021 "$OUT16"
+python -B polarity.py "$QC" "$SOURCE" "$OUT17" 2022 2024 "$OUT16"
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT17" --polarity
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py
+```

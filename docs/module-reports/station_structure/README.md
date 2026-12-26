@@ -159,3 +159,11 @@
 ## 第十七批训练前检查
 
 [南向增强与减弱分开检验](../../../src/station_structure/POLARITY_DESIGN.md)冻结前运行 test_polarity.py、test_coupling.py、test_excursion.py、test_agreement.py、test_low_rank.py 和 test_vector.py，共 25 项通过。对 2012–2017 年全部可发报行逐值核对真实主效应与同折复用输入，另用两种站位的带均值分别乘以南向变化的正部、负部幅度、原值及绝对值，核对方向分解，包含 15 行 Bz 缺测。用不同模拟预测值验证真实主效应复用及仅置换交互时的重新拟合路径。
+
+## 第十七批结果核验
+
+[预登记 cd35269](../../../src/station_structure/POLARITY_DESIGN.md) · [结果](../../../src/station_structure/POLARITY_RESULTS.md)
+
+- 每年新拟合 7 个逻辑回归，核对两种 main 及真实 signed 的预测与第十六批对应组逐值相同，确认仅在交互项置换的 signed 没有误用上批全置换预测。
+- 核查验证门槛及 200 行双规则年度统计，独立计算全部配对差与 24 行交互区间，核对按年度重抽和去任一年范围。检验 main 参照下的交互差逐年等于两种 up 的直接差。按首次越线时刻复算真实站位相对主效应及有符号组的同场提前得失。
+- 14 个模块合计 217 项测试通过。仅提交汇总、事件差异、说明与源码。未通过逐年验收标准，保留 J。
