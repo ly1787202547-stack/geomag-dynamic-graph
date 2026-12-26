@@ -50,7 +50,7 @@ def fit(history, val, test, view):
     return {**heads, **combine(**heads)}
 
 
-def train(qc, cache, out, start, stop):
+def train(qc, cache, out, start, stop, *, fitter=fit, scorer=combine, heads=HEADS):
     assert (start, stop) in ((2015, 2021), (2022, 2024))
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
@@ -61,12 +61,12 @@ def train(qc, cache, out, start, stop):
             for view in INPUTS:
                 file = out / f'fold_{year}_{view}.npz'
                 if not file.exists():
-                    pred = fit(data[:-1], val, test, view)
+                    pred = fitter(data[:-1], val, test, view)
                     tmp = file.with_suffix('.tmp.npz')
                     np.savez(tmp, **pred)
                     tmp.replace(file)
                 with np.load(file, allow_pickle=False) as z:
-                    scores = combine(*(z[key] for key in HEADS))
+                    scores = scorer(*(z[key] for key in heads))
                     for group, values in scores.items():
                         np.testing.assert_array_equal(values, z[group])
                         assert np.all((values >= 0) & (values <= 1))
