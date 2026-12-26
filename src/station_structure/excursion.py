@@ -118,7 +118,7 @@ def train(qc, cache, out, start, stop, previous=None):
     train_blocks(source, out, start, views_order, previous)
 
 
-def train_blocks(source, out, start, views_order, previous=None, reuse=None):
+def train_blocks(source, out, start, views_order, previous=None, reuse=None, shared=('mask',)):
     if reuse is None:
         reuse = {} if previous is None else {
             (v, g): (v, g) for v in ('mask', 'net') for g in ('real', 'perm')}
@@ -139,7 +139,10 @@ def train_blocks(source, out, start, views_order, previous=None, reuse=None):
                             with np.load(previous / f'fold_{year}_{old_view}.npz',
                                          allow_pickle=False) as old:
                                 pred[group] = old[key]
-                        elif group == 'perm' and view == 'mask':
+                        elif group == 'perm' and view in shared:
+                            for block in data + [test]:
+                                np.testing.assert_array_equal(block['views']['real_'+view],
+                                                              block['views']['perm_'+view])
                             pred[group] = pred['real']
                         else:
                             arrays = fold_arrays(data[:-1], val, test, group+'_'+view)
