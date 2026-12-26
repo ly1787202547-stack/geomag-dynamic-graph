@@ -79,14 +79,14 @@ def mechanisms(raw, out, years):
     return pd.DataFrame(rows)
 
 
-def interactions(summary, draws, pair=('aux', 'gate'), refs=('base', 'mask', 'shuffle')):
+def interactions(summary, draws, pair=('aux', 'gate'), refs=('base', 'mask', 'shuffle'), target='space'):
     rows = []
     for rule in RULES:
         for metric in ('early', 'hits', 'false'):
             w = summary[summary.rule == rule].pivot(index='year', columns='model', values=metric)
             delta = lambda view: w[pair[0]+'_'+view] - w[pair[1]+'_'+view]
             for ref in refs:
-                d = (delta('space') - delta(ref)).to_numpy()
+                d = (delta(target) - delta(ref)).to_numpy()
                 lo, hi = np.percentile(d[draws].sum(1), [2.5, 97.5])
                 rows.append(dict(rule=rule, metric=metric, reference=ref, total=d.sum(),
                                  low=lo, high=hi, min_leave=d.sum()-d.max(), max_leave=d.sum()-d.min()))
@@ -111,8 +111,8 @@ def common_interactions(summary, draws, cells=('full', 'common', 'contrast', 'ma
 
 
 def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False,
-           vector=False, common=False, basis=False, repeat=False, split=False, snapshots=False):
-    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots)) <= 1
+           vector=False, common=False, basis=False, repeat=False, split=False, snapshots=False, low_rank=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector, common, basis, repeat, split, snapshots, low_rank)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -167,6 +167,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('old', 'new')
         primary_name = 'new_real_weight'
         comparisons = ('J', 'new_real_last', 'new_perm_weight', 'new_real_prob', 'old_real_weight')
+    if low_rank:
+        views = ('base', 'mask', 'common', 'real', 'perm')
+        families = ('plain', 'cross')
+        primary_name = 'cross_real'
+        comparisons = ('J', 'plain_real', 'cross_perm', 'cross_common', 'cross_mask', 'cross_base')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -232,6 +237,9 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
     if temporal:
         interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
+    if low_rank:
+        interactions(summary, draws, ('cross', 'plain'), ('perm', 'common'), target='real').to_csv(
+            out / 'interactions.csv', index=False, lineterminator='\n')
     if repeat or split or snapshots:
         common_interactions(summary, draws, views[:4], families).to_csv(
             out / 'interactions.csv', index=False, lineterminator='\n')
@@ -253,4 +261,4 @@ if __name__ == '__main__':
            offset='--offset' in sys.argv[5:], vector='--vector' in sys.argv[5:],
            common='--common' in sys.argv[5:], basis='--basis' in sys.argv[5:],
            repeat='--repeat' in sys.argv[5:], split='--split' in sys.argv[5:],
-           snapshots='--snapshots' in sys.argv[5:])
+           snapshots='--snapshots' in sys.argv[5:], low_rank='--low-rank' in sys.argv[5:])
