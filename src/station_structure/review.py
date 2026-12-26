@@ -93,8 +93,8 @@ def interactions(summary, draws, pair=('aux', 'gate'), refs=('base', 'mask', 'sh
     return pd.DataFrame(rows)
 
 
-def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False):
-    assert sum((phase, aux, pulse, temporal, offset)) <= 1
+def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offset=False, vector=False):
+    assert sum((phase, aux, pulse, temporal, offset, vector)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -119,6 +119,11 @@ def review(paths, out, phase=False, aux=False, pulse=False, temporal=False, offs
         families = ('gate', 'offset')
         primary_name = 'offset_space'
         comparisons = ('J', 'gate_space', 'offset_base', 'offset_mask', 'offset_shuffle')
+    if vector:
+        views = ('mask', 'length', 'turn', 'down', 'vector')
+        families = ('real', 'perm')
+        primary_name = 'real_vector'
+        comparisons = ('J', 'real_mask', 'real_length', 'real_turn', 'real_down', 'perm_vector')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -193,4 +198,4 @@ if __name__ == '__main__':
     cache, source, work, out = map(Path, sys.argv[1:5])
     review((cache, source, work), out, phase='--phase' in sys.argv[5:], aux='--aux' in sys.argv[5:],
            pulse='--pulse' in sys.argv[5:], temporal='--temporal' in sys.argv[5:],
-           offset='--offset' in sys.argv[5:])
+           offset='--offset' in sys.argv[5:], vector='--vector' in sys.argv[5:])

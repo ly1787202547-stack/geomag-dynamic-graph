@@ -78,3 +78,16 @@ python -B offset.py "$QC" "$SOURCE" "$OUT1" "$OUT6" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT6" --offset
 python -B -m pytest -q test_structure.py test_offset.py
 ```
+
+## 第七批 · 三分量共同覆盖
+
+[预登记](VECTOR_DESIGN.md) · [结果](VECTOR_RESULTS.md) · [实现](vector_field.py)
+
+沿用第一批环境及缓存，OUT7 为新建的仓库外目录。先验证开发期的可发报样本、门槛和共同覆盖，再执行固定后期回放。训练复用第四批的拟合函数，输入来自本批重建的三分量特征。
+
+```sh
+python -B vector_field.py "$QC" "$SOURCE" "$OUT7" 2015 2021
+python -B vector_field.py "$QC" "$SOURCE" "$OUT7" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT7" --vector
+python -B -m pytest -q test_structure.py test_vector.py
+```
