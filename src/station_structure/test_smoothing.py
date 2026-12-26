@@ -41,3 +41,24 @@ def test_reset():
     new_year = filtered(*signals(d[-1:], lat))
     for key in ('state', 'fixed', 'front', 'mid'):
         assert z[key][-1].all() and not new_year[key].any()
+
+
+def test_smoothing_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'smoothing'
+    p = pd.read_csv(root/'paired.csv')
+    old = pd.read_csv(root.parent/'innovation'/'paired.csv')
+    for key in ('real_raw', 'perm_raw', 'real_state', 'perm_state'):
+        pd.testing.assert_frame_equal(p[p.model == key].reset_index(drop=True),
+                                      old[old.model == key].reset_index(drop=True))
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('real', 'perm'), ('raw', 'state', 'mid', 'front'), target='fixed')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.real_fixed-w['real_'+row.reference])-(w.perm_fixed-w['perm_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())
