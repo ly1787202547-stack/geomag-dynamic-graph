@@ -143,3 +143,16 @@ python -B common_field.py "$QC" "$SOURCE" "$OUT10" "$OUT11" 2022 2024 --split
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT11" --split
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py
 ```
+
+## 第十二批 · 同一训练轨迹的末四轮平均
+
+[预登记](SNAPSHOT_DESIGN.md) · [结果](SNAPSHOT_RESULTS.md) · [训练](snapshots.py)
+
+沿用第十批环境及缓存，OUT10 需包含第十批同折预测。OUT12 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B snapshots.py "$QC" "$SOURCE" "$OUT10" "$OUT12" 2015 2021
+python -B snapshots.py "$QC" "$SOURCE" "$OUT10" "$OUT12" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT12" --snapshots
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py
+```

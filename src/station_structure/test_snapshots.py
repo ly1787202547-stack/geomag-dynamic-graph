@@ -76,3 +76,27 @@ def test_cache_guard(tmp_path, monkeypatch):
     np.savez(baseline, old=np.zeros(128), new=np.zeros(128))
     with pytest.raises(AssertionError):
         dict(evaluate_fold(*call))
+
+
+def test_snapshot_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import common_interactions
+    from snapshots import VIEWS
+    root = Path(__file__).parent / 'tables'
+    p = pd.read_csv(root/'snapshots'/'paired.csv')
+    old = pd.read_csv(root/'seed'/'paired.csv')
+    for key in ('new_real_last', 'old_real_last', 'new_perm_last', 'old_perm_last'):
+        source = key.replace('_last', '_rotate')
+        orig = old[old.model == source].reset_index(drop=True)
+        copy = p[p.model == key].assign(model=source).reset_index(drop=True)
+        pd.testing.assert_frame_equal(orig, copy)
+    g = pd.read_csv(root/'snapshots'/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    pd.testing.assert_frame_equal(g, common_interactions(p, draws, VIEWS[:4], ('old', 'new')))
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        k = row.family+'_'
+        delta = (w[k+'real_weight']-w[k+'real_last'])-(w[k+'perm_weight']-w[k+'perm_last'])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

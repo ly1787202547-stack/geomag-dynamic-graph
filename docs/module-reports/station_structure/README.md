@@ -99,3 +99,11 @@
 ## 第十二批预登记核验
 
 [同一训练轨迹末四轮平均](../../../src/station_structure/SNAPSHOT_DESIGN.md)冻结前运行 test_snapshots.py、test_split.py、test_seed.py、test_basis.py、test_common.py 和 test_pulse.py，共 22 项通过。新增测试检查训练随机流、轮末取样、参数副本隔离、概率与参数两种平均、验证和测试标签隔离、恢复时的最终轮预测一致性检查。
+
+## 第十二批结果核验
+
+[预登记 1b50c15](../../../src/station_structure/SNAPSHOT_DESIGN.md) · [结果](../../../src/station_structure/SNAPSHOT_RESULTS.md)
+
+- 每年真实与置换各复现 6 条训练轨迹，在内存中保存末四轮副本。逐折核对第 8 轮两种站位、两套种子的平均预测与第十批同折缓存逐值相等，检查验证门槛及 200 行双规则年度统计。
+- 独立计算全部配对差与 12 行交互区间，核对按年度重抽和去任一年范围。按首次越线时刻核对两套种子下同场提前的新增与丢失，并复算年度计数绝对差之和。
+- 14 个模块合计 189 项测试通过。仅提交汇总、事件差异、说明与源码。未通过逐年验收标准，保留 J。
