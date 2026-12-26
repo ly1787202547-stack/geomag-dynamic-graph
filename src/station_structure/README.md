@@ -156,3 +156,16 @@ python -B snapshots.py "$QC" "$SOURCE" "$OUT10" "$OUT12" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT12" --snapshots
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py
 ```
+
+## 第十三批 · 驱动与台站的低秩交互
+
+[预登记](LOW_RANK_DESIGN.md) · [结果](LOW_RANK_RESULTS.md) · [训练](low_rank.py)
+
+沿用首批环境及缓存，OUT1 需包含首批同折预测。OUT13 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B low_rank.py "$QC" "$SOURCE" "$OUT1" "$OUT13" 2015 2021
+python -B low_rank.py "$QC" "$SOURCE" "$OUT1" "$OUT13" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT13" --low-rank
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py
+```

@@ -64,3 +64,27 @@ def test_same_linear_and_label_isolation(tmp_path):
         b['y'][:] = c['y'][:] = -1
         check = fit([a], b, c, key, tmp_path)
         np.testing.assert_array_equal(pair['cross'], check['cross'])
+
+
+def test_low_rank_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables'
+    p = pd.read_csv(root/'low_rank'/'paired.csv')
+    old = pd.read_csv(root/'paired.csv')
+    for key in ('base', 'mask'):
+        plain = p[p.model == 'plain_'+key].reset_index(drop=True)
+        cross = p[p.model == 'cross_'+key].assign(model='plain_'+key).reset_index(drop=True)
+        pd.testing.assert_frame_equal(plain, cross)
+    ref = old[old.model == 'linear_base'].assign(model='plain_base').reset_index(drop=True)
+    pd.testing.assert_frame_equal(ref, p[p.model == 'plain_base'].reset_index(drop=True))
+    g = pd.read_csv(root/'low_rank'/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('cross', 'plain'), ('perm', 'common'), target='real')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.cross_real-w.plain_real)-(w['cross_'+row.reference]-w['plain_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())
