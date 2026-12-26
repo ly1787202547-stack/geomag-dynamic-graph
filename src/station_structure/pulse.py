@@ -73,7 +73,7 @@ def blocks(qc, cache, stop):
         yield f
 
 
-def fit(history, val, test, view):
+def fit(history, val, test, view, seeds=SEEDS):
     assert history[-1]['year'] + 1 == val['year'] == test['year'] - 1
     x = np.concatenate([a['views'][view] for a in history])
     labels = np.concatenate([a['y'] for a in history])
@@ -84,7 +84,7 @@ def fit(history, val, test, view):
     x = scale.transform(x).clip(-8, 8)
     both = np.vstack((val['views'][view], test['views'][view]))
     z = scale.transform(both).clip(-8, 8)
-    return np.mean([fit_gate(x, y, w, z, seed) for seed in SEEDS], axis=0)
+    return np.mean([fit_gate(x, y, w, z, seed) for seed in seeds], axis=0)
 
 
 def train(qc, cache, previous, out, start, stop):

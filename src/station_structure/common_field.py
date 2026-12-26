@@ -18,6 +18,8 @@ from pulse import fit
 VIEWS = ('mask', 'common', 'contrast', 'full', 'vector')
 
 
+REPEAT = ('real_rotate', 'real_vector', 'perm_rotate', 'perm_vector', 'real_full')
+NEW_SEEDS = (59, 71, 89)
 BASIS = ('vector', 'rotate', 'shift', 'pool', 'full')
 HELMERT = np.array([[1., 1., 1.], [1., -1., 0.], [1., 1., -2.]]) / np.sqrt([[3.], [2.], [6.]])
 
@@ -110,23 +112,38 @@ def blocks(qc, cache, stop, basis=False):
                    gate=f['gate'][f['ok']], views=views)
 
 
-def train(qc, cache, previous, out, start, stop, basis=False):
+def repeat_fold(previous, data, val, test, view):
+    family, key = view.split('_')
+    file = previous / f"fold_{test['year']}_{key}.npz"
+    with np.load(file, allow_pickle=False) as fold:
+        old = fold[family]
+    new = fit(data, val, test, view, seeds=NEW_SEEDS)
+    assert old.shape == new.shape
+    return dict(old=old, new=new)
+
+
+def train(qc, cache, previous, out, start, stop, basis=False, repeat=False):
+    assert not (repeat and basis)
+    families = ('old', 'new') if repeat else ('real', 'perm')
+    inputs = REPEAT if repeat else (BASIS if basis else VIEWS)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
     reuse = ('vector', 'full') if basis else ('mask', 'vector')
-    for test in blocks(qc, cache, stop, basis):
+    for test in blocks(qc, cache, stop, basis or repeat):
         year = test['year']
         if year >= start:
             val = data[-1]
-            for view in (BASIS if basis else VIEWS):
+            for view in inputs:
                 file = out / f'fold_{year}_{view}.npz'
                 if file.exists():
                     with np.load(file, allow_pickle=False) as z:
-                        preds = {name:z[name] for name in ('real', 'perm')}
+                        preds = {name:z[name] for name in families}
                 else:
-                    if view in reuse:
+                    if repeat:
+                        preds = repeat_fold(previous, data[:-1], val, test, view)
+                    elif view in reuse:
                         with np.load(previous / file.name, allow_pickle=False) as old:
                             preds = {name:old[name] for name in ('real', 'perm')}
                     else:
@@ -158,5 +175,6 @@ if __name__ == '__main__':
     qc, cache, previous, out = map(Path, sys.argv[1:5])
     start, stop = map(int, sys.argv[5:7])
     assert (start, stop) in ((2015, 2021), (2022, 2024))
-    assert sys.argv[7:] in ([], ['--basis'])
-    train(qc, cache, previous, out, start, stop, basis='--basis' in sys.argv[7:])
+    assert sys.argv[7:] in ([], ['--basis'], ['--repeat'])
+    train(qc, cache, previous, out, start, stop, basis='--basis' in sys.argv[7:],
+          repeat='--repeat' in sys.argv[7:])
