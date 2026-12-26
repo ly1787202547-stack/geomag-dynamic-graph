@@ -169,3 +169,16 @@ python -B low_rank.py "$QC" "$SOURCE" "$OUT1" "$OUT13" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT13" --low-rank
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py
 ```
+
+## 第十四批 · 站内最大偏移与随后回落
+
+[预登记](EXCURSION_DESIGN.md) · [结果](EXCURSION_RESULTS.md) · [训练](excursion.py)
+
+沿用首批环境及缓存。OUT14 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B excursion.py "$QC" "$SOURCE" "$OUT14" 2015 2021
+python -B excursion.py "$QC" "$SOURCE" "$OUT14" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT14" --excursion
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py
+```
