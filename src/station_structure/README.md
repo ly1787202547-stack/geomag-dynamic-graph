@@ -182,3 +182,16 @@ python -B excursion.py "$QC" "$SOURCE" "$OUT14" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT14" --excursion
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py
 ```
+
+## 第十五批 · 同向变化和参与程度
+
+[预登记](AGREEMENT_DESIGN.md) · [结果](AGREEMENT_RESULTS.md) · [模型](consistency.py) · [训练](excursion.py)
+
+沿用首批环境及缓存，OUT14 需包含第十四批同折预测。OUT15 为新建的仓库外目录。先验证开发期门槛及复用组，再执行固定后期回放。
+
+```sh
+python -B excursion.py "$QC" "$SOURCE" "$OUT15" 2015 2021 --agreement "$OUT14"
+python -B excursion.py "$QC" "$SOURCE" "$OUT15" 2022 2024 --agreement "$OUT14"
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT15" --agreement
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py
+```

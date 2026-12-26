@@ -42,3 +42,23 @@ def test_band_before_rotation():
     np.testing.assert_allclose(real[0, 4, :, 10], 1/np.sqrt(2.))
     np.testing.assert_allclose(real[0, 4, :, 16], 1/np.sqrt(6.))
     assert np.isfinite(real).all()
+
+
+def test_agreement_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'agreement'
+    p = pd.read_csv(root/'paired.csv')
+    a = p[p.model == 'real_mask'].reset_index(drop=True)
+    b = p[p.model == 'perm_mask'].assign(model='real_mask').reset_index(drop=True)
+    pd.testing.assert_frame_equal(a, b)
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('real', 'perm'), ('net', 'direction', 'extent'), target='joint')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.real_joint-w['real_'+row.reference])-(w.perm_joint-w['perm_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())
