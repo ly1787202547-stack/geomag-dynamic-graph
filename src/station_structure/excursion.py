@@ -114,9 +114,14 @@ def blocks(qc, cache, stop, agreement=False):
 
 def train(qc, cache, out, start, stop, previous=None):
     views_order = consistency.VIEWS if previous is not None else VIEWS
+    source = blocks(qc, cache, stop, agreement=previous is not None)
+    train_blocks(source, out, start, views_order, previous)
+
+
+def train_blocks(source, out, start, views_order, previous=None):
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
-    for test in blocks(qc, cache, stop, agreement=previous is not None):
+    for test in source:
         year = test['year']
         if year >= start:
             val = data[-1]
