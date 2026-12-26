@@ -16,7 +16,7 @@ from pulse import fit
 VIEWS = ('mask', 'length', 'turn', 'down', 'vector')
 
 
-def components(field):
+def increments(field):
     x, y, z = np.moveaxis(np.asarray(field, dtype=float), -1, 0)
     h = np.hypot(x, y)
     good = np.isfinite(field).all(axis=2) & (h >= 100.)
@@ -25,8 +25,12 @@ def components(field):
     arc = np.sqrt(h[:-1]*h[1:])*angle
     raw = np.stack((np.diff(h, axis=0), arc, np.diff(z, axis=0)), axis=-1)
     result = np.full(field.shape, np.nan)
-    result[1:] = np.where(valid[:, :, None], np.arcsinh(raw/10.), np.nan)
+    result[1:] = np.where(valid[:, :, None], raw, np.nan)
     return result
+
+
+def components(field):
+    return np.arcsinh(increments(field)/10.)
 
 
 def permute(values, year):
