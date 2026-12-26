@@ -79,13 +79,13 @@ def mechanisms(raw, out, years):
     return pd.DataFrame(rows)
 
 
-def interactions(summary, draws):
+def interactions(summary, draws, pair=('aux', 'gate'), refs=('base', 'mask', 'shuffle')):
     rows = []
     for rule in RULES:
         for metric in ('early', 'hits', 'false'):
             w = summary[summary.rule == rule].pivot(index='year', columns='model', values=metric)
-            delta = lambda view: w['aux_'+view] - w['gate_'+view]
-            for ref in ('base', 'mask', 'shuffle'):
+            delta = lambda view: w[pair[0]+'_'+view] - w[pair[1]+'_'+view]
+            for ref in refs:
                 d = (delta('space') - delta(ref)).to_numpy()
                 lo, hi = np.percentile(d[draws].sum(1), [2.5, 97.5])
                 rows.append(dict(rule=rule, metric=metric, reference=ref, total=d.sum(),
@@ -93,8 +93,8 @@ def interactions(summary, draws):
     return pd.DataFrame(rows)
 
 
-def review(paths, out, phase=False, aux=False, pulse=False):
-    assert sum((phase, aux, pulse)) <= 1
+def review(paths, out, phase=False, aux=False, pulse=False, temporal=False):
+    assert sum((phase, aux, pulse, temporal)) <= 1
     views = ('base', 'mask', 'signal', 'residual', 'relocated') if phase else VIEWS
     families = ('binary', 'phase') if phase else ('linear', 'gate')
     primary_name = 'phase_residual' if phase else 'gate_space'
@@ -110,6 +110,11 @@ def review(paths, out, phase=False, aux=False, pulse=False):
         families = ('gate', 'pulse')
         primary_name = 'pulse_space'
         comparisons = ('J', 'gate_space', 'pulse_base', 'pulse_mask', 'pulse_shuffle', 'pulse_order')
+    if temporal:
+        views = ('base', 'mask', 'space', 'shuffle', 'order')
+        families = ('mean', 'time')
+        primary_name = 'time_space'
+        comparisons = ('J', 'mean_space', 'time_base', 'time_mask', 'time_shuffle', 'time_order')
     tab = pd.concat([pd.read_csv(out / f'annual_{year}.csv', float_precision='round_trip')
                      for year in (2015, 2022)], ignore_index=True)
     records = tab.set_index(['year', 'rule', 'model'])
@@ -172,6 +177,9 @@ def review(paths, out, phase=False, aux=False, pulse=False):
         mechanisms(paths[1], out, range(2015, 2025)).to_csv(
             out / 'mechanisms.csv', index=False, lineterminator='\n')
         interactions(summary, draws).to_csv(out / 'interactions.csv', index=False, lineterminator='\n')
+    if temporal:
+        interactions(summary, draws, ('time', 'mean'), ('shuffle',)).to_csv(
+            out / 'interactions.csv', index=False, lineterminator='\n')
     for name, rows in [('annual', tab), ('changes', changes), ('false_changes', diffs),
                        ('paired', summary), ('uncertainty', uncertainty)]:
         pd.DataFrame(rows).to_csv(out / f'{name}.csv', index=False, lineterminator='\n')
@@ -180,4 +188,4 @@ def review(paths, out, phase=False, aux=False, pulse=False):
 if __name__ == '__main__':
     cache, source, work, out = map(Path, sys.argv[1:5])
     review((cache, source, work), out, phase='--phase' in sys.argv[5:], aux='--aux' in sys.argv[5:],
-           pulse='--pulse' in sys.argv[5:])
+           pulse='--pulse' in sys.argv[5:], temporal='--temporal' in sys.argv[5:])

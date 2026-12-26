@@ -52,3 +52,16 @@ python -B pulse.py "$QC" "$SOURCE" "$OUT1" "$OUT4" 2022 2024
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT4" --pulse
 python -B -m pytest -q test_structure.py test_pulse.py
 ```
+
+## 第五批 · 六小时多尺度时域编码
+
+[预登记](TIME_DESIGN.md) · [结果](TIME_RESULTS.md) · [实现](temporal.py)
+
+沿用第一批环境及缓存，OUT5 指向新的仓库外目录。开发期逐年验收后再做后期回放。按当前、最近 2 小时和 6 小时分别提取特征，两种输入使用同一时域编码器。
+
+```sh
+python -B temporal.py "$QC" "$SOURCE" "$OUT5" 2015 2021
+python -B temporal.py "$QC" "$SOURCE" "$OUT5" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT5" --temporal
+python -B -m pytest -q test_structure.py test_temporal.py
+```

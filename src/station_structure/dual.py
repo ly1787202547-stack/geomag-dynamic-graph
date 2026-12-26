@@ -30,9 +30,9 @@ class Dual(nn.Module):
         return self.joint(x)[0]
 
 
-def fit_gate(x, y, w, test, seed):
+def fit_gate(x, y, w, test, seed, factory=Dual):
     torch.manual_seed(seed)
-    model = Dual()
+    model = factory()
     opt = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.01)
     x, y, w, test = map(torch.from_numpy, (x, y, w, test))
     model.train()
