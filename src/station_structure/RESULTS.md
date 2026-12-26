@@ -1,6 +1,6 @@
 # Dst 延迟一小时的结构与台站对照
 
-[第三批 · 补估效果与预警收益](AUX_RESULTS.md) · [第四批 · 台站回落与再次增强](PULSE_RESULTS.md) · [第五批 · 时域编码](TIME_RESULTS.md) · [第六批 · 独立台站校正](OFFSET_RESULTS.md) · [第七批 · 三分量共同覆盖](VECTOR_RESULTS.md) · [第八批 · 全网与带间对比](COMMON_RESULTS.md) · [第九批 · 等权磁纬带与全网站池](BASIS_RESULTS.md) · [第十批 · 换基效果的种子复核](SEED_RESULTS.md) · [第十一批 · 分路激活](SPLIT_RESULTS.md) · [第十二批 · 末四轮平均](SNAPSHOT_RESULTS.md) · [第十三批 · 低秩交互](LOW_RANK_RESULTS.md) · [第十四批 · 站内最大偏移与回落](EXCURSION_RESULTS.md) · [第十五批 · 同向变化和参与程度](AGREEMENT_RESULTS.md) · [第十六批 · 回落与南向增强的显式交互](COUPLING_RESULTS.md) · [第十七批 · 南向增强与减弱分开检验](POLARITY_RESULTS.md)
+[第三批 · 补估效果与预警收益](AUX_RESULTS.md) · [第四批 · 台站回落与再次增强](PULSE_RESULTS.md) · [第五批 · 时域编码](TIME_RESULTS.md) · [第六批 · 独立台站校正](OFFSET_RESULTS.md) · [第七批 · 三分量共同覆盖](VECTOR_RESULTS.md) · [第八批 · 全网与带间对比](COMMON_RESULTS.md) · [第九批 · 等权磁纬带与全网站池](BASIS_RESULTS.md) · [第十批 · 换基效果的种子复核](SEED_RESULTS.md) · [第十一批 · 分路激活](SPLIT_RESULTS.md) · [第十二批 · 末四轮平均](SNAPSHOT_RESULTS.md) · [第十三批 · 低秩交互](LOW_RANK_RESULTS.md) · [第十四批 · 站内最大偏移与回落](EXCURSION_RESULTS.md) · [第十五批 · 同向变化和参与程度](AGREEMENT_RESULTS.md) · [第十六批 · 回落与南向增强的显式交互](COUPLING_RESULTS.md) · [第十七批 · 南向增强与减弱分开检验](POLARITY_RESULTS.md) · [第十八批 · 动压脉冲与台站回落](COMPRESSION_RESULTS.md)
 
 前两批预先指定的候选均未通过[逐年验收](DESIGN.md)。保留历史参考 J。最值得追查的是**基础模型能多报对几场，但加上台站未能稳定保住这种优势**。仅用风和可见 Dst 的门控网络比 J 多提前命中 9 场，同时多报 14 次虚警，10 年中有 6 年虚警增加。加入台站空间特征后，相对该基础模型少提前 18 场，少报 18 次虚警。尚不能把差异归因于台站没有预警信息。
 

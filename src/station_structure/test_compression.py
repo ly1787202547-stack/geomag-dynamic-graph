@@ -50,3 +50,22 @@ def test_decomposition():
         assert not z[1:, -3:].any()
         assert z[2, 62] > 0 and not v[tag+'attenuated'][2, 62:].any()
         assert (v[tag+'availability'][1, -3:] <= 0).all()
+
+
+def test_compression_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'compression'
+    p = pd.read_csv(root/'paired.csv')
+    pd.testing.assert_frame_equal(p[p.model == 'real_main'].reset_index(drop=True),
+                                  p[p.model == 'perm_main'].assign(model='real_main').reset_index(drop=True))
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('real', 'perm'), ('main', 'signed', 'availability', 'attenuated'), target='joint')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.real_joint-w['real_'+row.reference])-(w.perm_joint-w['perm_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

@@ -221,3 +221,16 @@ python -B polarity.py "$QC" "$SOURCE" "$OUT17" 2022 2024 "$OUT16"
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT17" --polarity
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py
 ```
+
+## 第十八批 · 动压脉冲与台站回落
+
+[预登记](COMPRESSION_DESIGN.md) · [结果](COMPRESSION_RESULTS.md) · [模型与训练](compression.py)
+
+沿用首批环境及缓存。OUT18 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B compression.py "$QC" "$SOURCE" "$OUT18" 2015 2021
+python -B compression.py "$QC" "$SOURCE" "$OUT18" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT18" --compression
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py test_polarity.py test_compression.py
+```

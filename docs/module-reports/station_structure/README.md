@@ -171,3 +171,11 @@
 ## 第十八批训练前检查
 
 [动压脉冲与台站回落](../../../src/station_structure/COMPRESSION_DESIGN.md)冻结前运行 test_compression.py、test_polarity.py、test_coupling.py、test_excursion.py、test_agreement.py、test_low_rank.py 和 test_vector.py，共 29 项通过。对 2012–2017 年全部可发报行核对时钟、事件和三带有效站标志。直接从三点动压的两个比值取较小值，独立复算脉冲并核对交互与衰减项。三点动压不完整或无效的 477 行均保留。合成测试覆盖比例缩放、时间截断、非正和非有限值、两种站位的共享输入。
+
+## 第十八批结果核验
+
+[预登记 46c2ab2](../../../src/station_structure/COMPRESSION_DESIGN.md) · [结果](../../../src/station_structure/COMPRESSION_RESULTS.md)
+
+- 每年拟合 9 个逻辑回归，两种 main 共用预测。按发报时钟独立检查三点动压，开发期 444 行、后期 509 行无效，均保留。核对 2022 年验证与测试触发次数。
+- 核查验证门槛及 200 行双规则年度统计，独立计算全部配对差与 24 行交互区间，核对按年度重抽和去任一年范围。检验 main 参照下的交互差逐年等于两种 joint 的直接差。按首次越线时刻复算真实站位相对 main 和 signed 的同场提前得失。
+- 14 个模块合计 222 项测试通过。仅提交汇总、事件差异、说明与源码。未通过逐年验收标准，保留 J。
