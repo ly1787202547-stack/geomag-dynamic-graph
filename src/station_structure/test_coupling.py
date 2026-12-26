@@ -56,3 +56,20 @@ def test_prefix():
     for ref, actual in zip((a, b), station(delta[:17], k[:8], lat, 2012), strict=True):
         np.testing.assert_array_equal(ref[:8], actual)
     np.testing.assert_array_equal(driver(bz, k)[:8], driver(bz[:17], k[:8]))
+
+
+def test_coupling_archive():
+    from pathlib import Path
+    import pandas as pd
+    from review import interactions
+    root = Path(__file__).parent / 'tables' / 'coupling'
+    p = pd.read_csv(root/'paired.csv')
+    g = pd.read_csv(root/'interactions.csv')
+    draws = np.random.default_rng(42).integers(0, 10, (5000, 10))
+    actual = interactions(p, draws, ('real', 'perm'), ('main', 'cover', 'square', 'wind'), target='coupled')
+    pd.testing.assert_frame_equal(g, actual)
+    for row in g.itertuples():
+        w = p[p.rule == row.rule].pivot(index='year', columns='model', values=row.metric)
+        delta = (w.real_coupled-w['real_'+row.reference])-(w.perm_coupled-w['perm_'+row.reference])
+        assert row.total == delta.sum()
+        assert (row.min_leave, row.max_leave) == ((delta.sum()-delta).min(), (delta.sum()-delta).max())

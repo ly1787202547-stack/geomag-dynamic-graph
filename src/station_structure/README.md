@@ -195,3 +195,16 @@ python -B excursion.py "$QC" "$SOURCE" "$OUT15" 2022 2024 --agreement "$OUT14"
 python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT15" --agreement
 python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py
 ```
+
+## 第十六批 · 回落与南向增强的显式交互
+
+[预登记](COUPLING_DESIGN.md) · [结果](COUPLING_RESULTS.md) · [模型与训练](coupling.py)
+
+沿用首批环境及缓存。OUT16 为新建的仓库外目录。先验证开发期门槛及配对预测，再执行固定后期回放。
+
+```sh
+python -B coupling.py "$QC" "$SOURCE" "$OUT16" 2015 2021
+python -B coupling.py "$QC" "$SOURCE" "$OUT16" 2022 2024
+python -B review.py "$CACHE" "$SOURCE" "$WORK" "$OUT16" --coupling
+python -B -m pytest -q test_structure.py test_common.py test_basis.py test_seed.py test_split.py test_snapshots.py test_low_rank.py test_excursion.py test_agreement.py test_coupling.py
+```
