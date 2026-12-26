@@ -118,7 +118,11 @@ def train(qc, cache, out, start, stop, previous=None):
     train_blocks(source, out, start, views_order, previous)
 
 
-def train_blocks(source, out, start, views_order, previous=None):
+def train_blocks(source, out, start, views_order, previous=None, reuse=None):
+    if reuse is None:
+        reuse = {} if previous is None else {
+            (v, g): (v, g) for v in ('mask', 'net') for g in ('real', 'perm')}
+    assert not reuse or previous is not None
     out.mkdir(parents=True, exist_ok=True)
     records, data = [], []
     for test in source:
@@ -128,14 +132,18 @@ def train_blocks(source, out, start, views_order, previous=None):
             for view in views_order:
                 file = out / f'fold_{year}_{view}.npz'
                 if not file.exists():
-                    if previous is not None and view in ('mask', 'net'):
-                        with np.load(previous / file.name, allow_pickle=False) as old:
-                            pred = {key: old[key] for key in ('real', 'perm')}
-                    else:
-                        real = logistic(*fold_arrays(data[:-1], val, test, 'real_'+view))
-                        perm = real if view == 'mask' else logistic(
-                            *fold_arrays(data[:-1], val, test, 'perm_'+view))
-                        pred = dict(real=real, perm=perm)
+                    pred = {}
+                    for group in ('real', 'perm'):
+                        if (view, group) in reuse:
+                            old_view, key = reuse[view, group]
+                            with np.load(previous / f'fold_{year}_{old_view}.npz',
+                                         allow_pickle=False) as old:
+                                pred[group] = old[key]
+                        elif group == 'perm' and view == 'mask':
+                            pred[group] = pred['real']
+                        else:
+                            arrays = fold_arrays(data[:-1], val, test, group+'_'+view)
+                            pred[group] = logistic(*arrays)
                     tmp = file.with_suffix('.tmp.npz')
                     np.savez(tmp, **pred)
                     tmp.replace(file)
