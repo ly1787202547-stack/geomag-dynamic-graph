@@ -1,6 +1,6 @@
 # Dst 晚一小时的模型结构与台站表征
 
-[首批方案](DESIGN.md) · [越线时机与台站残差](PHASE_DESIGN.md) · [实验结果](RESULTS.md) · [核验记录](../../docs/module-reports/station_structure/README.md)
+[第 1–25 批进度汇总](PROGRESS.md) · [首批方案](DESIGN.md) · [越线时机与台站残差](PHASE_DESIGN.md) · [实验结果](RESULTS.md) · [核验记录](../../docs/module-reports/station_structure/README.md)
 
 把研究重点从[发报决策](../continuous_alert/README.md)移到实际模型训练。按同一时钟比较特征提取、缺测覆盖和网络结构。保留历史参考 A、J。它们的验证过程不同于本批，结构归因只用同批对照。J 仍作为参考方案。
 
